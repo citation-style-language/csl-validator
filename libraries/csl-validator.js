@@ -59,7 +59,8 @@ var CSLValidator = (function() {
         $("#validate").click(validate);
 
         //validate when pressing Enter in URL text field
-        $('#source-url').keydown(function(event) {
+        //(delegated, as the field is replaced when the input method changes)
+        $('form').on('keydown', '#source-url', function(event) {
             if (event.keyCode == 13) {
                 event.preventDefault();
                 validate();
@@ -165,7 +166,8 @@ var CSLValidator = (function() {
             })
             .done(function(data) {
                 parseResponse(data);
-            });
+            })
+            .fail(reportRequestFailure);
     }
 
     function validateViaPOST(schemaURL, documentContent, sourceMethod) {
@@ -190,6 +192,7 @@ var CSLValidator = (function() {
             success: function(data) {
                 parseResponse(data);
             },
+            error: reportRequestFailure,
             processData: false,
             contentType: false
         });
@@ -319,6 +322,14 @@ var CSLValidator = (function() {
         console.log("Call to https://validator.w3.org/nu/ timed out after " + responseMaxTime + "ms.");
         $("#alert").append('<div class="inserted alert alert-warning" role="alert">Validation is taking longer than expected! (more than ' + responseMaxTime/1000 + ' seconds)</div>');
         $("#alert > div.alert-warning").append('</br><small>This typically happens if the <a href="https://validator.w3.org/nu/">Nu HTML Checker</a> website is down, but maybe you get lucky if you wait a little longer.</small>');
+    }
+
+    //the request itself failed (server down, blocked by CORS, HTTP error)
+    function reportRequestFailure() {
+        window.clearTimeout(responseTimer);
+        removeValidationResults();
+        validateButton.stop();
+        $("#alert").append('<div class="inserted alert alert-danger" role="alert">Validation could not be run: no usable response from the <a href="https://validator.w3.org/nu/">Nu HTML Checker</a>.</br><small>Your file has not been checked. The service may be unavailable; check <a href="https://status.w3.org/">W3C status</a> or try again later.</small></div>');
     }
 
     return {
